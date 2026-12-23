@@ -7,6 +7,7 @@
   - `WebSite` (site name "Foxlator" in results);
   - `WebPage`, with a `BreadcrumbList` on sub-pages;
   - `SoftwareApplication` on the home and download pages, with the real plan prices from `src/shared/plans.ts` and the current version.
+- **Blog:** GST guides at `/blog`, written in `src/shared/blog.ts`. Each article is built as its own page (`dist/blog/<slug>.html`) with the full text, `BlogPosting` data and breadcrumbs. To add one, add an entry to `POSTS`, keeping `updated` honest.
 - **Search files:** `sitemap.xml` and `robots.txt` (private areas such as `/app`, `/api/`, portals and payment links are disallowed).
 - **Hidden from search:** every non-public page is marked `noindex` (`src/web/lib/seo.ts`).
 - **Social preview image:** `public/brand/og-image.png` (1200 × 630). Rebuild it with `node scripts/brand/og.mjs`.

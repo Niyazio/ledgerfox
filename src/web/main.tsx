@@ -75,6 +75,8 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const ScanOpen = lazy(() => import("./pages/ScanOpen"));
 const SecurityPage = lazy(() => import("./pages/SecurityPage"));
+const BlogIndex = lazy(() => named(import("./pages/Blog"), "BlogIndex"));
+const BlogPost = lazy(() => named(import("./pages/Blog"), "BlogPost"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, loading } = useSession();
@@ -118,6 +120,8 @@ function App() {
       <Route path="/terms" element={<Terms />} />
       <Route path="/scan" element={<ScanOpen />} />
       <Route path="/security" element={<SecurityPage />} />
+      <Route path="/blog" element={<BlogIndex />} />
+      <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/verify/:token" element={<Verify />} />
       <Route path="/pay/:token" element={<PayInvoice />} />
       <Route path="/portal/:token" element={<CustomerPortal />} />

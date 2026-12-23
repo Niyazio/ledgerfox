@@ -161,3 +161,22 @@
   body:has(.label-sheet) { margin: 0; }
   .label-sheet .label-cell { break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Blog articles (pages/Blog.tsx): HTML from src/shared/blog.ts. */
+@layer components {
+  .article { font-size: 16px; line-height: 1.7; }
+  .article h2 { margin: 2rem 0 0.6rem; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; }
+  .article h3 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; font-weight: 600; }
+  .article p { margin: 0.8rem 0; }
+  .article ul, .article ol { margin: 0.8rem 0; padding-left: 1.4rem; }
+  .article ul { list-style: disc; }
+  .article ol { list-style: decimal; }
+  .article li { margin: 0.3rem 0; }
+  .article a { color: var(--color-brand-700); text-decoration: underline; }
+  .dark .article a { color: var(--color-brand-300); }
+  .article em { color: var(--muted); font-size: 0.9em; }
+  .article .table-wrap { overflow-x: auto; margin: 1rem 0; }
+  .article table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+  .article th, .article td { border: 1px solid var(--border); padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; }
+  .article th { background: var(--surface-2); font-weight: 600; }
+}

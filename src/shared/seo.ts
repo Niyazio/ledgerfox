@@ -7,6 +7,7 @@
  * Only true facts go in here: no ratings or reviews are claimed (Google needs real ones for star ratings).
  */
 import { PAID_PLANS, PLANS } from "./plans";
+import { POSTS, mdToHtml, type Post } from "./blog";
 
 export const SITE = "https://foxlator.niyazio.com";
 export const SITE_NAME = "Foxlator";
@@ -23,6 +24,10 @@ export interface SeoPage {
   /** Shown before the app loads, and to crawlers that do not run JavaScript. */
   heading: string;
   intro: string;
+  /** A blog article page. */
+  post?: Post;
+  /** Last change, for the sitemap (blog articles). */
+  updated?: string;
 }
 
 export const SEO_PAGES: SeoPage[] = [
@@ -48,6 +53,13 @@ export const SEO_PAGES: SeoPage[] = [
     intro: "How Foxlator keeps your business data safe and under your control.",
   },
   {
+    path: "/blog", file: "blog.html", crumb: "Blog",
+    title: "GST Guides for Small Business – Foxlator Blog",
+    description: "Plain-English guides to GST in India: GST invoices, CGST, SGST and IGST, GSTR-1 and GSTR-3B, input tax credit and HSN codes, with examples.",
+    heading: "GST guides for small business",
+    intro: "Plain-English guides to GST invoices, returns, input tax credit and HSN codes, with worked examples.",
+  },
+  {
     path: "/privacy", file: "privacy.html", crumb: "Privacy policy",
     title: "Privacy Policy – Foxlator",
     description: "What data Foxlator collects, why, how long it is kept and how to export or delete it.",
@@ -63,7 +75,14 @@ export const SEO_PAGES: SeoPage[] = [
   },
 ];
 
-export const seoPage = (path: string): SeoPage | undefined => SEO_PAGES.find((p) => p.path === (path.replace(/\/+$/, "") || "/"));
+/** One page per blog article, at /blog/<slug> (dist/blog/<slug>.html). */
+export const POST_PAGES: SeoPage[] = POSTS.map((post) => ({
+  path: `/blog/${post.slug}`, file: `blog/${post.slug}.html`, crumb: post.title, title: post.title, description: post.description,
+  heading: post.title, intro: post.description, post, updated: post.updated,
+}));
+export const ALL_PAGES: SeoPage[] = [...SEO_PAGES, ...POST_PAGES];
+
+export const seoPage = (path: string): SeoPage | undefined => ALL_PAGES.find((p) => p.path === (path.replace(/\/+$/, "") || "/"));
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const url = (path: string) => (path === "/" ? `${SITE}/` : `${SITE}${path}`);
@@ -97,7 +116,21 @@ export function structuredData(page: SeoPage, version: string) {
     { "@type": "WebPage", "@id": `${url(page.path)}#webpage`, url: url(page.path), name: page.title, description: page.description, inLanguage: "en-IN", isPartOf: { "@id": `${SITE}/#website` }, primaryImageOfPage: OG_IMAGE, ...(page.path === "/" || page.path === "/download" ? { about: { "@id": `${SITE}/#software` } } : {}), ...(page.crumb ? { breadcrumb: { "@id": `${url(page.path)}#breadcrumb` } } : {}) },
   ];
   if (page.path === "/" || page.path === "/download") graph.push(software(version));
-  if (page.crumb) graph.push({ "@type": "BreadcrumbList", "@id": `${url(page.path)}#breadcrumb`, itemListElement: [{ "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: page.crumb, item: url(page.path) }] });
+  if (page.crumb) {
+    const trail = [{ name: SITE_NAME, item: `${SITE}/` }, ...(page.post ? [{ name: "Blog", item: url("/blog") }] : []), { name: page.crumb, item: url(page.path) }];
+    graph.push({ "@type": "BreadcrumbList", "@id": `${url(page.path)}#breadcrumb`, itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, ...t })) });
+  }
+  if (page.path === "/blog") graph.push({ "@type": "Blog", "@id": `${url("/blog")}#blog`, name: "Foxlator Blog", url: url("/blog"), inLanguage: "en-IN", publisher: { "@id": ORG["@id"] }, blogPost: POSTS.map((p) => ({ "@id": `${url(`/blog/${p.slug}`)}#article` })) });
+  if (page.post) {
+    const p = page.post;
+    graph.push({
+      "@type": "BlogPosting", "@id": `${url(page.path)}#article`, headline: p.title, description: p.description, url: url(page.path),
+      mainEntityOfPage: { "@id": `${url(page.path)}#webpage` }, datePublished: p.published, dateModified: p.updated,
+      author: { "@id": ORG["@id"] }, publisher: { "@id": ORG["@id"] }, image: OG_IMAGE, inLanguage: "en-IN",
+      keywords: p.keywords.join(", "), wordCount: p.body.split(/\s+/).filter(Boolean).length,
+      isPartOf: { "@id": `${url("/blog")}#blog` }, articleSection: "GST",
+    });
+  }
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
@@ -110,7 +143,8 @@ export function seoHead(page: SeoPage, version: string): string {
     `<meta name="description" content="${esc(page.description)}" />`,
     `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />`,
     `<link rel="canonical" href="${u}" />`,
-    `<meta property="og:type" content="${page.path === "/" ? "website" : "article"}" />`,
+    `<meta property="og:type" content="${page.post ? "article" : "website"}" />`,
+    ...(page.post ? [`<meta property="article:published_time" content="${page.post.published}" />`, `<meta property="article:modified_time" content="${page.post.updated}" />`] : []),
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:locale" content="en_IN" />`,
     `<meta property="og:title" content="${esc(page.title)}" />`,
@@ -131,11 +165,16 @@ export function seoHead(page: SeoPage, version: string): string {
 /** Plain HTML shown inside #root until the app starts (and to crawlers that do not run JavaScript). */
 export function seoBody(page: SeoPage): string {
   const links = SEO_PAGES.filter((p) => p.path !== page.path).map((p) => `<a href="${p.path}">${esc(p.crumb ?? "Home")}</a>`).join(" · ");
-  return `<main style="max-width:48rem;margin:3rem auto;padding:0 1rem;font-family:system-ui,sans-serif"><h1>${esc(page.heading)}</h1><p>${esc(page.intro)}</p><p><a href="/register">Start a 30-day free trial</a> · <a href="/login">Sign in</a> · ${links}</p></main>`;
+  const cta = `<p><a href="/register">Start a 30-day free trial</a> · <a href="/login">Sign in</a> · ${links}</p>`;
+  const wrap = (inner: string) => `<main style="max-width:48rem;margin:3rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6">${inner}${cta}</main>`;
+  // Articles are written out in full, so search engines read them without running the app.
+  if (page.post) return wrap(`<article><h1>${esc(page.post.title)}</h1><p>${esc(page.post.updated)}</p>${mdToHtml(page.post.body)}</article>`);
+  if (page.path === "/blog") return wrap(`<h1>${esc(page.heading)}</h1><p>${esc(page.intro)}</p><ul>${POST_PAGES.map((p) => `<li><a href="${p.path}">${esc(p.title)}</a>: ${esc(p.description)}</li>`).join("")}</ul>`);
+  return wrap(`<h1>${esc(page.heading)}</h1><p>${esc(page.intro)}</p>`);
 }
 
 export function sitemapXml(lastmod: string): string {
-  const rows = SEO_PAGES.map((p) => `  <url><loc>${url(p.path)}</loc><lastmod>${lastmod}</lastmod><changefreq>${p.path === "/" || p.path === "/download" ? "weekly" : "monthly"}</changefreq><priority>${p.path === "/" ? "1.0" : p.path === "/download" ? "0.9" : "0.5"}</priority></url>`);
+  const rows = ALL_PAGES.map((p) => `  <url><loc>${url(p.path)}</loc><lastmod>${p.updated ?? lastmod}</lastmod><changefreq>${p.path === "/" || p.path === "/download" || p.path === "/blog" ? "weekly" : "monthly"}</changefreq><priority>${p.path === "/" ? "1.0" : p.path === "/download" ? "0.9" : p.post || p.path === "/blog" ? "0.7" : "0.5"}</priority></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
 }
 
