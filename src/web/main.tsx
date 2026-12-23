@@ -17,6 +17,7 @@ import Landing from "./pages/Landing";
 import { Login, Register, Forgot, ResetWithToken, VerifyEmail, AcceptInvite, ChangePasswordFirst } from "./pages/Auth";
 import { AppHome, NewCompany } from "./pages/Onboarding";
 import { startOfflineSync } from "./lib/offline";
+import { useSeoHead } from "./lib/seo";
 function named<M, K extends keyof M>(p: Promise<M>, k: K) {
   return p.then((m) => ({ default: m[k] as M[K] & ComponentType<any> }));
 }
@@ -107,6 +108,7 @@ function NotFound() {
 }
 
 function App() {
+  useSeoHead();
   return (
     <Suspense fallback={<Spinner />}>
     <Routes>
