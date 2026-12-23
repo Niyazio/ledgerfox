@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { SEO_PAGES, robotsTxt, seoBody, seoHead, sitemapXml } from "./src/shared/seo";
 
 const BUILD_ID = Date.now().toString(36);
 // From package.json, so the version is right however the build is started (npm script or npx).
@@ -24,11 +25,34 @@ function precacheManifest(): Plugin {
   };
 }
 
+/**
+ * Search engines: each public page gets its own HTML file with its title, description, canonical link, social
+ * preview and schema.org data (index.html for "/", download.html for "/download"...), plus sitemap.xml and robots.txt.
+ */
+function seoPages(): Plugin {
+  let template = "";
+  const fill = (html: string, i: number) =>
+    html.replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => seoHead(SEO_PAGES[i], VERSION)).replace("<!--seo-body-->", () => seoBody(SEO_PAGES[i]));
+  return {
+    name: "foxlator-seo-pages",
+    enforce: "post",
+    apply: "build",
+    // "post": the HTML already has the built script and style tags, so every page loads the same app.
+    transformIndexHtml: { order: "post", handler: (html) => ((template = html), fill(html, 0)) },
+    generateBundle() {
+      if (!template) throw new Error("seo: index.html was not processed");
+      SEO_PAGES.forEach((p, i) => { if (i > 0) this.emitFile({ type: "asset", fileName: p.file, source: fill(template, i) }); });
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(new Date().toISOString().slice(0, 10)) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt() });
+    },
+  };
+}
+
 export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID), __APP_VERSION__: JSON.stringify(VERSION) },
   root: "src/web",
   publicDir: fileURLToPath(new URL("./public", import.meta.url)),
-  plugins: [react(), tailwindcss(), precacheManifest()],
+  plugins: [react(), tailwindcss(), precacheManifest(), seoPages()],
   resolve: { alias: { "@shared": fileURLToPath(new URL("./src/shared", import.meta.url)) } },
   build: { outDir: fileURLToPath(new URL("./dist", import.meta.url)), emptyOutDir: true, sourcemap: false },
   server: { proxy: { "/api": "http://127.0.0.1:8787" } },
