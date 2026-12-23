@@ -6,6 +6,7 @@
  * The state is also served to the app's own screens (Update button and notice) through the local server.
  */
 import { app, dialog, net, shell } from "electron";
+import { log } from "./log";
 import { autoUpdater } from "electron-updater";
 import type { DesktopUpdater, UpdateState } from "../server/http";
 
@@ -68,11 +69,15 @@ export function setupAutoUpdate() {
   autoUpdater.on("update-available", (info) => set({ status: "downloading", latest: info.version, notes: plain(info.releaseNotes), progress: 0, checked_at: new Date().toISOString() }));
   autoUpdater.on("download-progress", (p) => set({ status: "downloading", progress: Math.round(p.percent) }));
   autoUpdater.on("update-downloaded", async (info) => {
+    log("update-downloaded", { version: info.version });
     set({ status: "ready", latest: info.version, progress: 100, notes: plain(info.releaseNotes) ?? state.notes });
     const r = await dialog.showMessageBox({ type: "info", buttons: ["Restart now", "Later"], message: `Foxlator ${info.version} is ready to install`, detail: "It installs when you restart Foxlator. Your data file is not changed by updates." });
     if (r.response === 0) autoUpdater.quitAndInstall();
   });
-  autoUpdater.on("error", () => { set({ status: state.status === "ready" ? "ready" : "error" }); /* offline or no release yet: try again later */ });
+  autoUpdater.on("error", (e) => {
+    log("update-error", { error: String((e as Error)?.message ?? e).slice(0, 300) });
+    set({ status: state.status === "ready" ? "ready" : "error" }); /* offline or no release yet: try again later */
+  });
   void autoUpdater.checkForUpdates().catch(() => undefined);
   setInterval(() => void autoUpdater.checkForUpdates().catch(() => undefined), 6 * 3600_000);
 }
