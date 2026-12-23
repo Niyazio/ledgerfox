@@ -16,13 +16,16 @@ import { startServer, type RunningServer } from "../server/http";
 import { ensureCloudflared, startTunnel, type Tunnel } from "./tunnel";
 import { checkForUpdatesNow, desktopUpdater, setupAutoUpdate } from "./updates";
 import { saveLocalCopy } from "./localcopy";
+import { flushLog, log, logFolder, setLogFolder } from "./log";
 
 const DEFAULT_PORT = 4780;
 const FILE_EXT = "ledgerfox";
 
 interface Config { mode?: "online" | "local"; dataFile?: string; lan?: boolean; port?: number; lastBackup?: number; toldOnlineOnly?: boolean;
   /** Automatic local copy of the cloud data (default Documents\Foxlator Data). */
-  localFolder?: string; lastLocalCopy?: string; localCopyError?: string | null; toldLocalCopy?: boolean }
+  localFolder?: string; lastLocalCopy?: string; localCopyError?: string | null; toldLocalCopy?: boolean;
+  /** Draw the window without the graphics card (set after the graphics part crashed, or from the Help menu). */
+  noGpu?: boolean }
 
 /** The Foxlator website the online mode shows (LEDGERFOX_ONLINE_URL may point to a test copy; https only). */
 const ONLINE_URL = /^https:\/\/[^/]+$/.test(process.env.LEDGERFOX_ONLINE_URL ?? "") ? process.env.LEDGERFOX_ONLINE_URL! : "https://foxlator.niyazio.com";
@@ -39,6 +42,11 @@ const migrationsDir = join(resources, "migrations");
   app.setPath("userData", existsSync(oldDir) && !existsSync(newDir) ? oldDir : newDir);
 }
 const configPath = () => join(app.getPath("userData"), "config.json");
+setLogFolder(join(app.getPath("userData"), "logs"));
+
+// Some Windows graphics drivers freeze or blank Chromium windows ("Not Responding", see-through window). After the
+// graphics part has crashed on this computer, Foxlator draws without it; this has to be decided before start-up.
+try { if ((JSON.parse(readFileSync(configPath(), "utf8")) as Config).noGpu) app.disableHardwareAcceleration(); } catch { /* no settings yet */ }
 
 let config: Config = {};
 let server: RunningServer | null = null;
@@ -187,7 +195,9 @@ async function runLocalCopy(manual = false) {
   }
   copying = true;
   try {
-    const n = await saveLocalCopy(win.webContents, localFolder());
+    const started = Date.now();
+    const n = await saveLocalCopy(win.webContents, localFolder(), (name, bytes) => log("local-copy-saved", { bytes, company_chars: name.length }));
+    log("local-copy-done", { companies: n, ms: Date.now() - started });
     if (n) { config.lastLocalCopy = new Date().toISOString(); config.localCopyError = null; saveConfig(); buildMenu(); }
     if (n && !manual && !config.toldLocalCopy) {
       config.toldLocalCopy = true;
@@ -203,6 +213,7 @@ async function runLocalCopy(manual = false) {
   } catch (e) {
     config.localCopyError = (e as Error).message;
     saveConfig();
+    log("local-copy-failed", { error: (e as Error).message });
     if (manual) dialog.showErrorBox("Could not save the local copy", `${localFolder()}\n\n${(e as Error).message}`);
   } finally { copying = false; }
 }
@@ -357,6 +368,11 @@ function buildMenu() {
         { label: "About Foxlator", click: () => void dialog.showMessageBox({ type: "info", message: `Foxlator ${app.getVersion()}`, detail: "A product of Niyazio (niyazio.com). Support: info@niyazio.com\n\nFree, open-source double-entry accounting (MIT licence). Your data stays in the file you chose unless you turn on phone, internet or cloud backup." }) },
         { label: "Check for updates…", click: () => void checkForUpdatesNow() },
         { label: "Support: info@niyazio.com", click: () => void shell.openExternal("mailto:info@niyazio.com?subject=Foxlator%20support") },
+        { label: "Open log folder (for support)", click: () => { mkdirSync(logFolder(), { recursive: true }); void shell.openPath(logFolder()); } },
+        {
+          label: "Use the graphics card (turn off if the window freezes)", type: "checkbox", checked: !config.noGpu,
+          click: (item) => void setGpu(item.checked),
+        },
         { label: "Niyazio website", click: () => void shell.openExternal("https://niyazio.com") },
         { type: "separator" },
         { label: online() ? `Online: ${ONLINE_URL}` : `Data file: ${config.dataFile ?? "none"}`, enabled: false },
@@ -406,8 +422,62 @@ async function createWindow() {
     // A bill or report saved as PDF: show it in its folder, ready to drag into WhatsApp or attach to an email.
     item.once("done", (_ev, state) => { if (state === "completed" && /\.pdf$/i.test(item.getSavePath())) shell.showItemInFolder(item.getSavePath()); });
   });
+  watchHealth(win);
   win.on("closed", () => { win = null; });
 }
+
+/** Restart needed: the graphics setting is fixed when Foxlator starts. */
+async function setGpu(on: boolean) {
+  config.noGpu = !on;
+  saveConfig();
+  log("gpu-setting", { on });
+  const r = await dialog.showMessageBox({ type: "info", buttons: ["Restart now", "Later"], message: "Restart Foxlator to apply this", detail: on ? "Foxlator will use the graphics card again." : "Foxlator will draw its window without the graphics card. Use this if the window freezes or turns see-through." });
+  if (r.response === 0) { app.relaunch(); app.quit(); }
+}
+
+let recoveries = 0;
+/**
+ * Freezes and crashes of the page: written to the log; a page that stops answering for 15 seconds gets a choice to
+ * wait or reload; a crashed page is reloaded by itself (up to 3 times), instead of a blank or closed window.
+ */
+function watchHealth(w: BrowserWindow) {
+  let hang: NodeJS.Timeout | null = null;
+  w.on("unresponsive", () => {
+    log("page-unresponsive", { url: pageUrl(w) });
+    if (hang) return;
+    hang = setTimeout(async () => {
+      hang = null;
+      const r = await dialog.showMessageBox(w, { type: "warning", buttons: ["Wait", "Reload the page"], defaultId: 0, cancelId: 0, message: "Foxlator is taking longer than usual", detail: "Entries already saved are safe. Wait a little longer, or reload the page." });
+      // Stopping the stuck page lets render-process-gone below load it again.
+      if (r.response === 1 && !w.isDestroyed()) { log("page-reload-chosen"); w.webContents.forcefullyCrashRenderer(); }
+    }, 15_000);
+  });
+  w.on("responsive", () => { if (hang) { clearTimeout(hang); hang = null; } log("page-responsive"); });
+  w.webContents.on("render-process-gone", (_e, d) => {
+    log("page-crashed", { reason: d.reason, exitCode: d.exitCode, url: pageUrl(w) });
+    if (d.reason === "clean-exit" || w.isDestroyed() || recoveries >= 3) return;
+    recoveries++;
+    setTimeout(() => { if (!w.isDestroyed()) { if (online()) void loadOnline(); else w.webContents.reload(); } }, 1000);
+  });
+}
+
+/** The address without query or hash (they can hold tokens). */
+const pageUrl = (w: BrowserWindow) => { try { const u = new URL(w.webContents.getURL()); return u.origin + u.pathname; } catch { return ""; } };
+
+let gpuCrashes = 0;
+app.on("child-process-gone", (_e, d) => {
+  log("process-gone", { type: d.type, reason: d.reason, exitCode: d.exitCode });
+  // Twice in one session: the graphics driver does not cope; draw without it from the next start.
+  if (d.type === "GPU" && d.reason !== "clean-exit" && ++gpuCrashes >= 2 && !config.noGpu) {
+    config.noGpu = true;
+    saveConfig();
+    log("gpu-turned-off");
+    void dialog.showMessageBox({ type: "info", buttons: ["Restart now", "Later"], message: "Foxlator had a problem with the graphics card", detail: "It will draw its window without the graphics card from now on, which avoids freezes on some computers. You can change this in Help." })
+      .then((r) => { if (r.response === 0) { app.relaunch(); app.quit(); } });
+  }
+});
+process.on("uncaughtExceptionMonitor", (e) => log("main-error", { error: e.message, stack: e.stack?.split("\n").slice(0, 4).join(" | ") }));
+process.on("unhandledRejection", (e) => log("main-rejection", { error: String((e as Error)?.message ?? e) }));
 
 async function openFile(file: string) {
   if (!app.isReady()) { pendingOpen = file; return; }
@@ -427,6 +497,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     loadConfig();
+    log("start", { version: app.getVersion(), gpu: !config.noGpu, platform: process.platform, release: process.getSystemVersion() });
     buildMenu();
     await createWindow();
     // Online always, except when an old data file was opened from the file manager (view only).
@@ -446,5 +517,5 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on("window-all-closed", () => app.quit());
-  app.on("before-quit", () => { tunnel?.stop(); void server?.close(); });
+  app.on("before-quit", () => { log("quit"); void flushLog(); tunnel?.stop(); void server?.close(); });
 }

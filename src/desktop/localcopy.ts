@@ -6,9 +6,12 @@
  * Layout: <folder>/<Company>/<Company> - latest.json (always the newest) and <Company> - YYYY-MM-DD.json (one per
  * day, the newest 30 kept). Files are written to a temporary name first and then renamed, so a copy is never half
  * written. The downloads run inside the signed-in page, with its own session; nothing else is sent anywhere.
+ *
+ * Every file step is asynchronous: this runs in the app's main process, which also keeps the window responding, so a
+ * large company (or a slow disk or virus scanner) must never hold it up.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdir, readdir, readFile, rename, rm, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
 
 /** The part of Electron's WebContents used here (kept local so the website's checks need no Electron install). */
@@ -32,17 +35,22 @@ const exportJs = (id: string) => `(async () => {
   return r.ok ? await r.text() : null;
 })()`;
 
-function writeAtomic(file: string, text: string) {
+async function writeAtomic(file: string, text: string) {
   const tmp = `${file}.part`;
-  writeFileSync(tmp, text);
-  renameSync(tmp, file);
+  await writeFile(tmp, text);
+  await rename(tmp, file);
 }
+const exists = (f: string) => access(f).then(() => true, () => false);
+// Skip rewriting when nothing changed since the last copy (the export time itself is ignored).
+const digest = (t: string) => createHash("sha256").update(t.replace(/"exported_at":"[^"]*"/, "")).digest("hex");
+/** Lets the window handle clicks and typing between two companies. */
+const breathe = () => new Promise<void>((r) => setImmediate(r));
 
 /** Save every company once. Returns how many were saved; throws only for problems with the folder. */
-export async function saveLocalCopy(page: PageRunner, folder: string): Promise<number> {
+export async function saveLocalCopy(page: PageRunner, folder: string, onSaved?: (name: string, bytes: number) => void): Promise<number> {
   const list = (await page.executeJavaScript(LIST_JS, true).catch(() => null)) as { id: string; name: string }[] | null;
   if (!list?.length) return 0;
-  mkdirSync(folder, { recursive: true });
+  await mkdir(folder, { recursive: true });
   const today = new Date().toISOString().slice(0, 10);
   let saved = 0;
   for (const co of list) {
@@ -51,17 +59,18 @@ export async function saveLocalCopy(page: PageRunner, folder: string): Promise<n
     if (!text || !text.startsWith("{")) continue;
     const name = safeName(co.name);
     const dir = join(folder, name);
-    mkdirSync(dir, { recursive: true });
+    await mkdir(dir, { recursive: true });
     const latest = join(dir, `${name} - latest.json`);
-    // Skip rewriting when nothing changed since the last copy (the export time itself is ignored).
-    const digest = (t: string) => createHash("sha256").update(t.replace(/"exported_at":"[^"]*"/, "")).digest("hex");
-    const same = existsSync(latest) && digest(readFileSync(latest, "utf8")) === digest(text);
-    if (!same) writeAtomic(latest, text);
+    const previous = await readFile(latest, "utf8").catch(() => null);
+    const same = previous !== null && digest(previous) === digest(text);
+    if (!same) await writeAtomic(latest, text);
     const daily = join(dir, `${name} - ${today}.json`);
-    if (!same || !existsSync(daily)) writeAtomic(daily, text);
-    const old = readdirSync(dir).filter((f) => /^.+ - \d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(KEEP_DAYS);
-    for (const f of old) rmSync(join(dir, f), { force: true });
+    if (!same || !(await exists(daily))) await writeAtomic(daily, text);
+    const old = (await readdir(dir)).filter((f) => /^.+ - \d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(KEEP_DAYS);
+    for (const f of old) await rm(join(dir, f), { force: true });
     saved++;
+    onSaved?.(name, text.length);
+    await breathe();
   }
   return saved;
 }
