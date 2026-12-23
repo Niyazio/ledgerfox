@@ -37,6 +37,7 @@ export default function Landing() {
         <nav className="flex items-center gap-2">
           <button onClick={toggle} className="rounded-lg p-2 hover:bg-[var(--surface-2)]" aria-label="Toggle theme">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
           <InstallAppButton oneClickOnly className="hidden sm:inline-flex" />
+          <Link to="/blog" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)] sm:inline-block">GST guides</Link>
           <Link to="/download" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)] sm:inline-block">Get the app</Link>
           <a href="/manual/Foxlator-User-Manual.pdf" target="_blank" rel="noreferrer" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)] md:inline-block">User manual</a>
           <a href="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-[var(--surface-2)]">Sign in</a>
@@ -96,7 +97,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-[var(--border)] py-8 text-center text-xs muted">{brand} · Open-source accounting · Amounts are stored as exact integers, never floating point. · <Link to="/download" className="underline">Download</Link> · <Link to="/terms" className="underline">Terms</Link> · <Link to="/privacy" className="underline">Privacy</Link> · <Link to="/security" className="underline">Security</Link><ProductCredit className="mt-2" /></footer>
+      <footer className="border-t border-[var(--border)] py-8 text-center text-xs muted">{brand} · Open-source accounting · Amounts are stored as exact integers, never floating point. · <Link to="/download" className="underline">Download</Link> · <Link to="/blog" className="underline">GST guides</Link> · <Link to="/terms" className="underline">Terms</Link> · <Link to="/privacy" className="underline">Privacy</Link> · <Link to="/security" className="underline">Security</Link><ProductCredit className="mt-2" /></footer>
     </div>
   );
 }
