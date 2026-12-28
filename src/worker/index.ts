@@ -100,7 +100,10 @@ app.get("/api/downloads", (c) => {
     files: repo ? Object.fromEntries(Object.keys(DOWNLOADS).map((k) => [k, `/api/downloads/${k}`])) : null,
   });
 });
-/** Sends the visitor to the latest release's file for their system, whatever the file is called in that release. */
+/**
+ * Sends the visitor to the newest release that has a file for their system, whatever the file is called there. A
+ * release can leave a system out (e.g. no macOS build that day); its visitors then get the previous version.
+ */
 app.get("/api/downloads/:platform", async (c) => {
   const repo = repoOf(c.env);
   const d = DOWNLOADS[c.req.param("platform")];
@@ -108,7 +111,7 @@ app.get("/api/downloads/:platform", async (c) => {
   const fallback = `https://github.com/${repo}/releases/latest/download/${d.file}`;
   try {
     // The release list is cached for 10 minutes, so GitHub is asked a few times an hour at most.
-    const api = `https://api.github.com/repos/${repo}/releases/latest`;
+    const api = `https://api.github.com/repos/${repo}/releases?per_page=10`;
     const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
     let res = cache ? await cache.match(api) : undefined;
     if (!res) {
@@ -117,9 +120,14 @@ app.get("/api/downloads/:platform", async (c) => {
       res = new Response(await fresh.text(), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
       if (cache) await cache.put(api, res.clone());
     }
-    const rel = (await res.json()) as { assets?: { name: string; browser_download_url: string }[] };
-    const asset = rel.assets?.find((a) => a.name === d.file) ?? rel.assets?.find((a) => d.pattern.test(a.name));
-    return c.redirect(asset?.browser_download_url ?? fallback, 302);
+    type Release = { draft?: boolean; prerelease?: boolean; assets?: { name: string; browser_download_url: string }[] };
+    const list = (await res.json()) as Release[];
+    for (const rel of Array.isArray(list) ? list : []) {
+      if (rel.draft || rel.prerelease) continue;
+      const asset = rel.assets?.find((a) => a.name === d.file) ?? rel.assets?.find((a) => d.pattern.test(a.name));
+      if (asset) return c.redirect(asset.browser_download_url, 302);
+    }
+    return c.redirect(fallback, 302);
   } catch {
     return c.redirect(fallback, 302);
   }

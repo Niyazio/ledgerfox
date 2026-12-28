@@ -8,6 +8,10 @@ on:
       version:
         description: "Release version to publish, e.g. v0.2.0 (leave empty for a test build)"
         required: false
+      skip_mac:
+        description: "Publish without the macOS build (when GitHub has no Mac runner free). Mac users keep the previous version."
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 permissions:
@@ -17,13 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            target: --win
-          - os: macos-latest
-            target: --mac
-          - os: ubuntu-latest
-            target: --linux
+        # skip_mac leaves the macOS build out; the download page then keeps sending Mac users to the last release
+        # that has a Mac file.
+        include: ${{ fromJSON(inputs.skip_mac && '[{"os":"windows-latest","target":"--win"},{"os":"ubuntu-latest","target":"--linux"}]' || '[{"os":"windows-latest","target":"--win"},{"os":"macos-latest","target":"--mac"},{"os":"ubuntu-latest","target":"--linux"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -131,8 +131,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version || github.ref_name }}
+          SYSTEMS: ${{ inputs.skip_mac && 'Windows, Linux and Android (macOS stays on the previous release)' || 'Windows, macOS, Linux and Android' }}
         # Release notes come from docs/releases/<version>.md when present (the apps show them under "What's new").
         run: |
           NOTES="docs/releases/$VERSION.md"
-          if [ -f "$NOTES" ]; then printf '\n\nInstallers for Windows, macOS, Linux and Android. See DESKTOP.md for first-run steps on unsigned builds.\n' >> "$NOTES"; else NOTES=$(mktemp); echo "Installers for Windows, macOS, Linux and Android. See DESKTOP.md for first-run steps on unsigned builds." > "$NOTES"; fi
+          if [ -f "$NOTES" ]; then printf '\n\nInstallers for %s. See DESKTOP.md for first-run steps on unsigned builds.\n' "$SYSTEMS" >> "$NOTES"; else NOTES=$(mktemp); echo "Installers for $SYSTEMS. See DESKTOP.md for first-run steps on unsigned builds." > "$NOTES"; fi
           gh release create "$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Foxlator $VERSION" --notes-file "$NOTES"
