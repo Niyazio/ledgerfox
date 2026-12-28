@@ -20,7 +20,7 @@ const billing = new Hono<AppEnv>();
 
 const gstPercent = (c: Context<AppEnv>) => Number(c.env.BILLING_GST_PERCENT ?? "18") || 0;
 
-billing.get("/plans", (c) => c.json({ enabled: billingOn(c.env), online: Boolean(c.env.RAZORPAY_KEY_ID), plans: Object.values(PLANS), gst_percent: gstPercent(c), trial_days: TRIAL_DAYS }));
+billing.get("/plans", (c) => c.json({ enabled: billingOn(c.env), online: Boolean(c.env.RAZORPAY_KEY_ID), plans: PAID_PLANS.map((id) => PLANS[id]), gst_percent: gstPercent(c), trial_days: TRIAL_DAYS }));
 
 /**
  * Razorpay webhook. One-off payments: payment.captured / order.paid. Auto-renewal: subscription.charged extends the
@@ -204,15 +204,15 @@ org.get("/:orgId/invoice/:paymentId", async (c) => {
   return c.json({ payment: p, buyer, seller: { name: c.env.VENDOR_LEGAL_NAME ?? "Niyazio", gstin: c.env.VENDOR_GSTIN ?? null, address: c.env.VENDOR_ADDRESS ?? null, state_code: c.env.VENDOR_STATE_CODE ?? null, udyam: c.env.VENDOR_UDYAM ?? null, email: "info@niyazio.com" }, sac: "998431" });
 });
 
-// ── Promotions for the Free plan: first-party text cards, no ad scripts inside the app ──
+// ── Promotions for organisations without a current plan: first-party text cards, no ad scripts inside the app ──
 
 interface Promo { id: string; title: string; body: string; cta: string; link_url: string | null; to: string | null; sponsor: string | null }
 const HOUSE: Promo[] = [
-  { id: "house-plans", title: "Remove these messages", body: "Paid plans show no promotions and add GST returns, POS billing, payroll and more users.", cta: "See plans", link_url: null, to: "settings?tab=billing", sponsor: null },
-  { id: "house-desktop", title: "Work without internet", body: "The free Foxlator desktop app keeps your books on your own computer and shares them over the office network.", cta: "Download", link_url: "/download", to: null, sponsor: null },
+  { id: "house-plans", title: "Choose a plan to continue", body: "Your trial or plan has ended. A plan lets you add entries again and removes these messages.", cta: "See plans", link_url: null, to: "settings?tab=billing", sponsor: null },
+  { id: "house-desktop", title: "Work without internet", body: "The Foxlator desktop app, included with every plan, keeps your books on your own computer and shares them over the office network.", cta: "Download", link_url: "/download", to: null, sponsor: null },
 ];
 
-/** One card for an organisation on the Free plan; nothing for trial, paid or unlimited (desktop) organisations. */
+/** One card for an organisation whose trial or plan has ended; nothing for trial, paid or unlimited (desktop) organisations. */
 org.get("/:orgId/promo", async (c) => {
   const orgId = c.req.param("orgId");
   await member(c, orgId);

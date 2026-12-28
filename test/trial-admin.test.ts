@@ -96,7 +96,7 @@ describe("demo companies and subscriptions", () => {
 });
 
 describe("one free trial", () => {
-  it("is given once per owner: a second organisation starts on the Free plan, and stopping auto-pay never restarts it", async () => {
+  it("is given once per owner: a second organisation starts without a plan, and stopping auto-pay never restarts it", async () => {
     const W = await requiredWorld();
     mockRazorpay();
     const first = (await W.owner.get(`/api/billing/org/${W.orgId}`)).json.subscription;

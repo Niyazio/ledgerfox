@@ -42,6 +42,10 @@ describe("subscriptions", () => {
     const ended = (await W.owner.get(`/api/billing/org/${W.orgId}`)).json;
     expect(ended.subscription).toMatchObject({ status: "free", plan: "free" });
     expect(ended.renew_required).toBe(true);
+    // Free is never offered as a plan, and is not named to the customer.
+    const offered = (await W.owner.get("/api/billing/plans")).json.plans;
+    expect(offered.map((p: { id: string }) => p.id)).toEqual(["starter", "business", "multi_branch"]);
+    expect(JSON.stringify(ended.plans)).not.toContain('"name":"Free"');
     const pos = await W.owner.post(W.c("/pos/sale"), { lines: [{ item_id: item, quantity: "1" }], payments: [{ mode: "cash", amount: "10" }] });
     expect([pos.status, pos.json.error.code]).toEqual([402, "RENEW_REQUIRED"]);
     const cust = (await W.owner.post(W.c("/contacts"), { type: "customer", name: "Late" })).json;

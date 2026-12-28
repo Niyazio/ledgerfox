@@ -13,8 +13,9 @@ export interface Plan {
   features: Feature[];
 }
 
+/** Foxlator sells no free plan. "free" is only the internal state of an organisation whose trial or plan has ended. */
 export const PLANS: Record<PlanId, Plan> = {
-  free: { id: "free", name: "Free", tagline: "One person, one shop", price: { monthly: 0, yearly: 0 }, limits: { users: 1, branches: 1, companies: 1 }, features: [] },
+  free: { id: "free", name: "No active plan", tagline: "Trial or plan ended", price: { monthly: 0, yearly: 0 }, limits: { users: 1, branches: 1, companies: 1 }, features: [] },
   starter: { id: "starter", name: "Starter", tagline: "Small shop with a few staff", price: { monthly: 29_900, yearly: 2_99_900 }, limits: { users: 3, branches: 1, companies: 1 }, features: ["gst_returns", "recurring"] },
   business: { id: "business", name: "Business", tagline: "Counter billing, payroll and inventory", price: { monthly: 79_900, yearly: 7_99_900 }, limits: { users: 10, branches: 2, companies: 2 }, features: ["gst_returns", "recurring", "pos", "payroll"] },
   multi_branch: { id: "multi_branch", name: "Multi-branch", tagline: "Up to 5 branches with branch managers", price: { monthly: 1_99_900, yearly: 19_99_900 }, limits: { users: 25, branches: 5, companies: 3 }, features: ["gst_returns", "recurring", "pos", "payroll"] },
@@ -42,7 +43,7 @@ export function planPrice(plan: PlanId, interval: Interval, currency: BillingCur
   if (currency === "INR") return PLANS[plan].price[interval];
   return INTL[currency][plan] * (interval === "yearly" ? 10 : 1);
 }
-/** The plans with prices in one currency (what the Plan & billing page shows). */
+/** Every plan state with prices in one currency; the Plan & billing page offers only PAID_PLANS. */
 export const plansIn = (currency: BillingCurrency): Plan[] =>
   Object.values(PLANS).map((p) => ({ ...p, price: { monthly: planPrice(p.id, "monthly", currency), yearly: planPrice(p.id, "yearly", currency) } }));
 export const TRIAL_PLAN: PlanId = "business";

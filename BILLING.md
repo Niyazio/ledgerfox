@@ -7,7 +7,6 @@ Subscriptions apply to the hosted website **and the desktop app** (one plan cove
 
 | Plan | Monthly | Yearly | Users | Branches/company | Companies | Extra features |
 |---|---|---|---|---|---|---|
-| Free | ₹0 | ₹0 | 1 | 1 | 1 | — |
 | Starter | ₹299 | ₹2,999 | 3 | 1 | 1 | GSTR-1/3B, recurring invoices |
 | Business | ₹799 | ₹7,999 | 10 | 2 | 2 | + POS, payroll |
 | Multi-branch | ₹1,999 | ₹19,999 | 25 | 5 | 3 | + POS, payroll |
@@ -96,7 +95,7 @@ For the emails in `VENDOR_ADMIN_EMAILS`:
 - **Organisations:** owner, email, phone, city, signed-up date, last sign-in, users, documents, status, trial/paid end, auto-pay and revenue. Search, filter, and Excel/CSV export. Click a row for people (role, last sign-in, number of sign-ins), companies (GSTIN, place, contact, counts, last activity), the subscription and auto-pay ids, payments with invoices, and emails sent. From there you can extend a trial or record a bank transfer.
 - **Accounts:** every sign-in with its organisations, created date, last sign-in, sign-in count, email confirmation and two-factor. Excel/CSV export.
 - **Payments:** every payment with invoice number and Razorpay ids. Excel/CSV export.
-- **Set-up & promotions:** the set-up check and Free-plan promotions.
+- **Set-up & promotions:** the set-up check and promotions after a plan ends.
 
 Customers' books (invoice lines, ledgers, amounts) are only counted, never shown. Passwords and two-factor secrets never leave the server.
 
@@ -113,10 +112,10 @@ Customers' books (invoice lines, ledgers, amounts) are only counted, never shown
 
 A demo company (sample data) comes with a paid plan, one per organisation, with the plan's features. It is not part of the free trial: education mode (practice companies) is the free way to try everything.
 
-## Promotions on the Free plan
+## Promotions after a plan ends
 
-Organisations on the Free plan of the hosted website see one small, dismissible card at the bottom of the dashboard. Trial, paying, desktop and self-hosted users never see it.
+Organisations of the hosted website whose trial or plan has ended see one small, dismissible card at the bottom of the dashboard. Trial, paying, desktop and self-hosted users never see it.
 
-- **Your own messages** are built in: "Remove these messages" (links to the plans) and "Work without internet" (the desktop app).
-- **Sponsors:** add text promotions on `/vendor` → Promotions on the Free plan. Each has a title, text, an https link, an optional sponsor name (shown as "Sponsored · Name"), dates and a share from 1 to 10. Views and clicks are counted.
+- **Your own messages** are built in: "Choose a plan to continue" (links to the plans) and "Work without internet" (the desktop app).
+- **Sponsors:** add text promotions on `/vendor` → Promotions after a plan ends. Each has a title, text, an https link, an optional sponsor name (shown as "Sponsored · Name"), dates and a share from 1 to 10. Views and clicks are counted.
 - **Why not AdSense inside the app?** An ad network's script inside the app could read the invoices, customers and amounts on screen. Google's rules also do not allow AdSense inside installed apps. AdSense stays on the public pages (home, download, privacy). For ads in the Android app, Google's AdMob is the allowed route. It needs an AdMob account and a native plugin; ask if you want it.

@@ -11,7 +11,7 @@ const HIDE_KEY = "ledgerfox.promo.hidden";
 const hiddenToday = () => { try { return localStorage.getItem(HIDE_KEY) === new Date().toISOString().slice(0, 10); } catch { return false; } };
 
 /**
- * One small, dismissible card for organisations on the Free plan of the hosted edition. It is plain first-party text
+ * One small, dismissible card for organisations of the hosted edition whose trial or plan has ended. It is plain first-party text
  * and a link: no ad network script, image or tracker runs inside the app, so nothing outside Foxlator can read the
  * books on screen. The server decides who sees it (never trial, paid, desktop or self-hosted users).
  */

@@ -123,8 +123,8 @@ describe("auto-renewing subscriptions", () => {
   });
 });
 
-describe("Free-plan promotions", () => {
-  it("are shown only on the Free plan, carry only safe https links, and are managed by vendor staff", async () => {
+describe("Promotions after a plan ends", () => {
+  it("are shown only after a trial or plan ends, carry only safe https links, and are managed by vendor staff", async () => {
     const W = await billedWorld();
     expect((await W.owner.get(`/api/billing/org/${W.orgId}/promo`)).json.promo).toBeNull(); // on trial
     await rawQuery(W, `UPDATE org_subscriptions SET trial_ends_at = ? WHERE org_id = ?`, "2020-01-01T00:00:00Z", W.orgId);
@@ -190,7 +190,7 @@ describe("payment hardening", () => {
 });
 
 describe("plan features", () => {
-  it("lets the background recurring run pass quietly on the Free plan but still explains the limit to a person", async () => {
+  it("lets the background recurring run pass quietly without a plan but still explains the limit to a person", async () => {
     const W = await billedWorld();
     await W.owner.get(`/api/billing/org/${W.orgId}`);
     await rawQuery(W, `UPDATE org_subscriptions SET trial_ends_at = ? WHERE org_id = ?`, "2020-01-01T00:00:00Z", W.orgId);

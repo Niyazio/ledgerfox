@@ -155,7 +155,7 @@ function Overview({ data, onOpen }: { data: any; onOpen: (id: string) => void })
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Organisations" value={t.organisations} sub={`${t.companies} companies · ${t.users} accounts`} />
         <Stat label="Paying" value={(st.active ?? 0) + (st.grace ?? 0)} sub={`${st.grace ?? 0} with payment due · ${t.autopay_active} on auto-pay`} tone="good" />
-        <Stat label="Free trial / Free plan" value={`${st.trial ?? 0} / ${st.free ?? 0}`} />
+        <Stat label="Free trial / Ended" value={`${st.trial ?? 0} / ${st.free ?? 0}`} />
         <Stat label="Revenue (before GST)" value={inr(t.revenue_30d)} sub={`last 30 days · ${inr(t.revenue_total)} all time · ${t.payments} payments${(data.revenue_foreign ?? []).map((f: any) => ` · ${inr(f.total, f.currency)} international`).join("")}`} />
         <Stat label="New sign-ups" value={t.signups_7d} sub={`last 7 days · ${t.signups_30d} in 30 days`} />
         <Stat label="Active accounts" value={t.active_7d} sub={`signed in within 7 days · ${t.active_30d} within 30`} />

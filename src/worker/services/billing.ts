@@ -44,7 +44,7 @@ export async function subscription(env: Env, orgId: string): Promise<Subscriptio
   let row = await first<{ plan: PlanId; billing_interval: Interval | null; trial_ends_at: string | null; paid_until: string | null }>(env.DB, `SELECT plan, billing_interval, trial_ends_at, paid_until FROM org_subscriptions WHERE org_id = ?`, orgId);
   if (!row) {
     // First look after billing is switched on: the free trial, once per owner. An owner whose other (non-demo)
-    // organisation already had a trial starts this one on the Free plan; stopping auto-pay never restarts a trial.
+    // organisation already had a trial starts this one without a plan; stopping auto-pay never restarts a trial.
     const hadTrial = await first(env.DB,
       `SELECT 1 FROM org_subscriptions s JOIN organisations o ON o.id = s.org_id
        WHERE o.owner_user_id = (SELECT owner_user_id FROM organisations WHERE id = ?) AND s.org_id <> ? AND s.trial_ends_at IS NOT NULL
@@ -81,7 +81,7 @@ export async function hasRealCompany(env: Env, orgId: string) {
 /**
  * With BILLING_REQUIRE_AUTOPAY, an organisation on its free trial must first set up auto-pay (Razorpay mandate with a
  * ₹5 refundable check; the first real charge is at the end of the trial). True when that is still missing.
- * Paying, free-plan and vendor organisations are never held back.
+ * Paying, ended and vendor organisations are never held back.
  */
 export async function autopayRequired(env: Env, orgId: string, email?: string | null) {
   if (env.BILLING_REQUIRE_AUTOPAY !== "true" || !billingOn(env) || isVendor(env, email)) return false;
@@ -145,6 +145,7 @@ export async function requireFeature(c: Context<AppEnv>, orgId: string, feature:
   if (practiceCompany(c)) return;
   const s = await subscription(c.env, orgId);
   if (!s.enforced || PLANS[s.plan].features.includes(feature)) return;
+  if (s.status === "free") throw new AppError(402, "PLAN_FEATURE", `Your free trial or plan has ended. ${FEATURE_LABELS[feature]} needs a plan. ${upgradeHint(s)}`);
   throw new AppError(402, "PLAN_FEATURE", `${FEATURE_LABELS[feature]} is not included in the ${PLANS[s.plan].name} plan. ${upgradeHint(s)}`);
 }
 
@@ -153,7 +154,8 @@ export async function requireCapacity(c: Context<AppEnv>, orgId: string, kind: "
   const s = await subscription(c.env, orgId);
   if (!s.enforced) return;
   // A learning-only organisation (practice companies, no real one) gets classroom-sized limits.
-  const limit = (await hasRealCompany(c.env, orgId)) ? PLANS[s.plan].limits[kind] : EDUCATION_LIMITS[kind];
+  const real = await hasRealCompany(c.env, orgId);
+  const limit = real ? PLANS[s.plan].limits[kind] : EDUCATION_LIMITS[kind];
   const sql = {
     users: [`SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?`, orgId],
     branches: [`SELECT COUNT(*) AS n FROM branches WHERE company_id = ? AND is_active = 1`, companyId ?? ""],
@@ -162,6 +164,7 @@ export async function requireCapacity(c: Context<AppEnv>, orgId: string, kind: "
   const used = (await first<{ n: number }>(c.env.DB, sql[0], sql[1]))?.n ?? 0;
   if (used + 1 > limit) {
     const what = { users: "users", branches: "active branches per company", companies: "companies" }[kind];
+    if (real && s.status === "free") throw new AppError(402, "PLAN_LIMIT", `Your free trial or plan has ended. ${upgradeHint(s)}`);
     throw new AppError(402, "PLAN_LIMIT", `The ${PLANS[s.plan].name} plan allows ${limit} ${what}. ${upgradeHint(s)}`);
   }
 }

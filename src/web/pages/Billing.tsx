@@ -416,7 +416,7 @@ export function SetupCheck() {
 
 const EMPTY_PROMO = { title: "", body: "", cta: "Learn more", link_url: "https://", sponsor: "", starts_on: "", ends_on: "", weight: 1, is_active: true };
 
-/** Promotions shown to Free-plan organisations: text and an https link only. */
+/** Promotions shown to organisations whose trial or plan has ended: text and an https link only. */
 export function PromotionsAdmin() {
   const toast = useToast();
   const { data, reload } = useApi<{ promotions: any[] }>("/api/billing/vendor/promotions");
@@ -431,8 +431,8 @@ export function PromotionsAdmin() {
     } catch (e) { toast("error", errorMessage(e)); }
   };
   return (
-    <Card title="Promotions on the Free plan" className="mt-6">
-      <p className="mb-3 text-sm muted">One small card on the dashboard of organisations on the Free plan (never trial, paid or desktop users). Text and a link only — no ad scripts run inside the app. Your own messages about paid plans and the desktop app are shown too.</p>
+    <Card title="Promotions after a plan ends" className="mt-6">
+      <p className="mb-3 text-sm muted">One small card on the dashboard of organisations whose trial or plan has ended (never trial, paid or desktop users). Text and a link only — no ad scripts run inside the app. Your own messages about paid plans and the desktop app are shown too.</p>
       {data && data.promotions.length > 0 && (
         <TableWrap><table className="table text-sm"><thead><tr><th>Message</th><th>Sponsor</th><th>Dates</th><th className="num">Views</th><th className="num">Clicks</th><th>Status</th><th /></tr></thead>
           <tbody>{data.promotions.map((p) => (
