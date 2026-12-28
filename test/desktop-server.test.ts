@@ -161,7 +161,9 @@ describe("download links", () => {
   it("send each system to the latest release's file, whatever it is called, and fall back to the standard name", async () => {
     const { default: app } = await import("../src/worker/index");
     const env = { DB: srv.db as never, GITHUB_REPO: "acme/foxlator" };
-    const release = (names: string[]) => vi.fn(async () => new Response(JSON.stringify({ assets: names.map((n) => ({ name: n, browser_download_url: `https://gh.example/${n}` })) })));
+    const asRelease = (names: string[], tag = "") => ({ assets: names.map((n) => ({ name: n, browser_download_url: `https://gh.example/${tag}${n}` })) });
+    const releases = (...list: object[]) => vi.fn(async () => new Response(JSON.stringify(list)));
+    const release = (names: string[]) => releases(asRelease(names));
     const go = async (p: string) => (await app.request(`http://x/api/downloads/${p}`, {}, env)).headers.get("location");
     vi.stubGlobal("fetch", release(["LedgerFox-Setup-x64.exe", "LedgerFox-android.apk"])); // a release from before the rename
     expect(await go("windows")).toBe("https://gh.example/LedgerFox-Setup-x64.exe");
@@ -169,6 +171,15 @@ describe("download links", () => {
     expect(await go("windows")).toBe("https://gh.example/Foxlator-Setup-x64.exe");
     expect(await go("android")).toBe("https://gh.example/Foxlator-android.apk");
     expect(await go("mac_arm64")).toBe("https://gh.example/Foxlator-mac-arm64.dmg");
+    // A release without a Mac build: Mac visitors get the newest release that has one; drafts are never used.
+    vi.stubGlobal("fetch", releases(
+      { draft: true, ...asRelease(["Foxlator-mac-arm64.dmg"], "draft/") },
+      asRelease(["Foxlator-Setup-x64.exe", "Foxlator-android.apk"], "v3/"),
+      asRelease(["Foxlator-Setup-x64.exe", "Foxlator-mac-arm64.dmg"], "v2/"),
+    ));
+    expect(await go("windows")).toBe("https://gh.example/v3/Foxlator-Setup-x64.exe");
+    expect(await go("mac_arm64")).toBe("https://gh.example/v2/Foxlator-mac-arm64.dmg");
+    expect(await go("linux")).toBe("https://github.com/acme/foxlator/releases/latest/download/Foxlator-linux-x86_64.AppImage");
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     expect(await go("linux")).toBe("https://github.com/acme/foxlator/releases/latest/download/Foxlator-linux-x86_64.AppImage");
     expect((await app.request("http://x/api/downloads/nope", {}, env)).status).toBe(404);
