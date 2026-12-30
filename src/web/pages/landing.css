@@ -1,0 +1,122 @@
+/* Public landing page only (loaded with it). Colours come from the design tokens in styles.css, so light, dark and accent themes all apply. */
+html.lenis { scroll-behavior: auto; height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lp { overflow-x: clip; }
+.lp h1, .lp-h, .lp-two, .lp-mid { font-weight: 600; letter-spacing: -0.035em; line-height: 1.06; text-wrap: balance; }
+.lp-nav { position: fixed; inset: 0 0 auto; z-index: 40; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.75rem; padding: 0.75rem 1.35rem; font-weight: 500; transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.2s; }
+.lp-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.lp-btn:active { transform: scale(0.98); }
+.lp-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.lp-wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+.lp-h { font-size: clamp(2.1rem, 4.6vw, 3.6rem); }
+.lp-p { margin-top: 1.1rem; font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.55; color: var(--muted); max-width: 34rem; text-wrap: pretty; }
+.lp-up { opacity: 0; transform: translateY(36px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease), box-shadow 0.25s var(--ease); }
+.lp-up.in { opacity: 1; transform: none; }
+
+/* film */
+.lp-film { height: 420vh; }
+.lp-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.lp-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 91%, transparent); mask-image: linear-gradient(#000 91%, transparent); }
+.lp-one { position: absolute; left: max(1.5rem, calc(50vw - 34.5rem)); top: 50%; width: min(33rem, 44vw); translate: 0 -46%; }
+.lp h1 { font-size: clamp(2.6rem, 5vw, 4.4rem); }
+.lp-mid { position: absolute; left: max(1.5rem, calc(50vw - 34.5rem)); bottom: 12vh; font-size: clamp(2rem, 3.8vw, 3.4rem); opacity: 0; visibility: hidden; }
+.lp-two { position: absolute; inset: calc(4rem + 5vh) 1.5rem auto; text-align: center; font-size: clamp(2rem, 4.2vw, 3.4rem); opacity: 0; visibility: hidden; }
+
+.lp-say { max-width: 62rem; margin: 0 auto; padding: 18vh 1.5rem; }
+.lp-say p { font-size: clamp(1.55rem, 3.4vw, 2.7rem); font-weight: 500; line-height: 1.32; letter-spacing: -0.022em; }
+
+/* six features, one real screen each */
+.lp-show { height: 480vh; background: var(--surface); border-block: 1px solid var(--border); }
+.lp-pin { position: sticky; top: 0; height: 100vh; height: 100svh; max-width: 80rem; margin: 0 auto; padding: 4.5rem 1.5rem 1.5rem; display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 3.5rem; align-items: center; }
+.lp-shots { order: 2; position: relative; aspect-ratio: 1.6; border-radius: 1.25rem; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 40px 90px -30px color-mix(in srgb, var(--color-brand-900) 45%, transparent); background: #f4f6fa; }
+.lp-shots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: translateY(14%) scale(0.97); transition: opacity 0.5s var(--ease), transform 0.8s var(--ease); }
+.lp-shots img.was { transform: translateY(-10%) scale(0.97); }
+.lp-shots img.on { opacity: 1; transform: none; }
+.lp-list { position: relative; padding-left: 1.5rem; }
+.lp-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.lp-bar i { display: block; height: 100%; background: var(--color-brand-600); transform: scaleY(0); transform-origin: top; }
+.lp-item button { display: flex; width: 100%; align-items: center; gap: 0.75rem; padding: 0.7rem 0; text-align: left; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; color: var(--muted); transition: color 0.3s; }
+.lp-item button:hover, .lp-item.on button { color: var(--text); }
+.lp-item.on svg { color: var(--color-brand-600); }
+.lp-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s var(--ease), opacity 0.4s; }
+.lp-fold p { overflow: hidden; color: var(--muted); line-height: 1.55; }
+.lp-item.on .lp-fold { grid-template-rows: 1fr; opacity: 1; }
+.lp-item.on .lp-fold p { padding-bottom: 0.9rem; }
+
+/* journal example and balance */
+.lp-ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5rem; align-items: center; padding-block: 20vh; }
+.lp-scale { margin-top: 7rem; width: min(24rem, 100%); }
+.lp-beam { height: 10px; border-radius: 10px; background: var(--color-brand-700); display: flex; justify-content: space-between; transform-origin: 50% 50%; will-change: transform; }
+.lp-beam span { transform: translateY(-100%); height: 2.9rem; margin-top: -2px; padding: 0 1.2rem; display: flex; align-items: center; border-radius: 0.8rem; background: var(--color-brand-100); color: var(--color-brand-900); font-weight: 600; font-size: 0.95rem; }
+.lp-post { display: grid; place-items: center; margin-top: 2px; }
+.lp-book { padding: clamp(1.25rem, 3vw, 2.25rem); box-shadow: var(--shadow-md); }
+.lp-ex { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+.lp-row { display: grid; grid-template-columns: 1fr 5.4rem 5.4rem; gap: 0.5rem; padding: 0.85rem 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.lp-row span + span { text-align: right; }
+.lp-head { color: var(--muted); font-size: 0.875rem; padding-top: 0; }
+.lp-total { font-weight: 600; border-bottom: 0; font-size: 1.1rem; }
+.lp-ok { display: flex; width: fit-content; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.5rem 0.9rem; border-radius: 0.75rem; background: #dcfce7; color: #166534; font-weight: 500; font-size: 0.95rem; opacity: 0; transform: scale(0.9); transition: opacity 0.35s, transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lp-ok.in { opacity: 1; transform: none; }
+.dark .lp-ok { background: #052e1a; color: #86efac; }
+
+/* blue band that opens to full width */
+.lp-band { padding-inline: var(--in, 0); }
+.lp-blue { background: var(--color-brand-700); color: #fff; border-radius: var(--rd, 0); overflow: hidden; }
+.lp-blue-in { max-width: 80rem; margin: 0 auto; padding: 14vh 1.5rem 0; display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 4rem; align-items: center; }
+.lp-blue-in > div:first-child { padding-bottom: 14vh; }
+.lp-blue .lp-p { color: var(--color-brand-100); }
+.lp-devices { position: relative; align-self: end; padding-left: 9%; transform: translateY(var(--rise, 0)); }
+.lp-desk { width: 100%; height: auto; border-radius: 1rem 1rem 0 0; box-shadow: 0 30px 70px -10px rgb(8 15 50 / 0.55); margin-bottom: -9%; }
+.lp-phone { position: absolute; left: 0; bottom: -22%; width: 27%; height: auto; border-radius: 1.4rem; border: 6px solid #0b1226; box-shadow: 0 25px 60px -8px rgb(8 15 50 / 0.7); }
+
+.lp-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding-block: 18vh 0; }
+.lp-card { padding: clamp(1.5rem, 3.4vw, 2.75rem); }
+.lp-h3 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; }
+.lp-ticks, .lp-plain { margin-top: 1.4rem; display: grid; gap: 0.95rem; line-height: 1.5; }
+.lp-ticks li { display: flex; gap: 0.75rem; opacity: 0; transform: translateX(-14px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+.lp-ticks svg { flex: none; margin-top: 0.25rem; color: var(--color-brand-600); }
+.in .lp-ticks li { opacity: 1; transform: none; }
+.lp-plain { color: var(--muted); }
+.lp-guide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lp-guide b { display: block; font-weight: 600; font-size: 1.25rem; margin-bottom: 0.25rem; }
+.lp-guide svg { flex: none; transition: transform 0.3s var(--ease); }
+.lp-guide:hover svg { transform: translateX(6px); }
+.lp-end { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18vh 1.5rem 20vh; }
+.lp-end .lp-h { margin-top: 1.75rem; }
+.lp-end .lp-cta { justify-content: center; }
+
+@media (max-width: 1023px), (orientation: portrait) {
+  .lp-pin { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1.5rem; padding-top: 5rem; max-width: 44rem; }
+  .lp-shots { order: 0; }
+  .lp-blue-in { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .lp-blue-in > div:first-child { padding-bottom: 0; }
+}
+@media (orientation: portrait) {
+  .lp-one { left: 1.25rem; right: 1.25rem; top: 5.5rem; width: auto; max-width: 40rem; margin-inline: auto; translate: none; text-align: center; }
+  .lp-one .lp-cta { justify-content: center; margin-top: 1.35rem; }
+  .lp h1 { font-size: clamp(2.15rem, 9.4vw, 4rem); }
+  .lp-mid { inset: calc(4rem + 6vh) 1.25rem auto; text-align: center; font-size: clamp(2.3rem, 10vw, 4rem); }
+  .lp-two { inset-inline: 1.25rem; top: calc(4rem + 8vh); font-size: clamp(2.2rem, 9.5vw, 3.8rem); }
+}
+@media (max-width: 767px) {
+  .lp-btn { padding: 0.7rem 1.1rem; }
+  .lp-wrap, .lp-pin, .lp-blue-in { padding-inline: 1.25rem; }
+  .lp-item button { padding: 0.5rem 0; font-size: 1rem; }
+  .lp-fold p { font-size: 0.95rem; }
+  .lp-ledger { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding-block: 14vh; }
+  .lp-row { grid-template-columns: 1fr 4.6rem 4.6rem; font-size: 0.95rem; }
+  .lp-two-col { grid-template-columns: minmax(0, 1fr); padding-top: 14vh; }
+}
+@media (max-height: 640px) and (max-width: 767px) { .lp-shots { width: 74%; margin-inline: auto; } }
+
+/* Reduced motion: the same content with nothing pinned or moving. */
+.lp-still .lp-film { height: auto; }
+.lp-still .lp-stage { position: relative; }
+.lp-still .lp-mid, .lp-still .lp-two, .lp-still .lp-bar { display: none; }
+.lp-still .lp-show { height: auto; }
+.lp-still .lp-pin { position: static; height: auto; padding-block: 5rem; }
+.lp-still .lp-shots { display: grid; aspect-ratio: auto; gap: 1rem; border: 0; box-shadow: none; background: none; }
+.lp-still .lp-shots img { position: static; opacity: 1; transform: none; border: 1px solid var(--border); border-radius: 1rem; height: auto; }
+.lp-still .lp-fold { grid-template-rows: 1fr; opacity: 1; }
+.lp-still .lp-up, .lp-still .lp-ticks li { transition: none; opacity: 1; transform: none; }
